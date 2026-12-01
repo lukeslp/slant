@@ -25,7 +25,9 @@ green() { printf '\033[32m%s\033[0m\n'  "$*"; }
 gold()  { printf '\033[33m%s\033[0m\n'  "$*"; }
 
 LOG_DIR="$(mktemp -d)"
-trap 'rm -rf "$LOG_DIR"' EXIT
+# macOS /bin/bash 3.2 hands an EXIT trap $?=0 after an unbound-variable error, so
+# the script marks success itself (_done=1) and any other exit counts as a failure.
+trap 'rc=$?; rm -rf "$LOG_DIR"; [ "${_done:-}" = 1 ] || [ "$rc" -ne 0 ] || rc=1; exit "$rc"' EXIT
 
 TOTAL=4
 [ -n "$SOURCE_CHECKOUT" ] && TOTAL=5
@@ -69,6 +71,9 @@ for own in duo-layout.css native.js; do
     cmp -s "native/$own" "www/$own" || { red "  ✘ www/$own is missing or differs from native/$own"; exit 1; }
     grep -q "$own" www/index.html || { red "  ✘ www/index.html does not load $own"; exit 1; }
 done
+if ! grep -q '<span id="minimal-home" hidden></span>' www/index.html; then
+    red "  ✘ www/index.html lacks the #minimal-home marker: the web Home link would show in the app"; exit 1
+fi
 if grep -q 'Luke Steuber' www/index.html; then
     red "  ✘ www/index.html names the author (title or byline)"; exit 1
 fi
@@ -102,7 +107,7 @@ green "  ✓ payload staged into the Android project; no permissions"
 
 # 5. Optional: www/ is exactly what the given game folder exports to.
 if [ -n "$SOURCE_CHECKOUT" ]; then
-    gold "[5/$TOTAL] payload matches $SOURCE_CHECKOUT…"
+    gold "[5/$TOTAL] payload matches ${SOURCE_CHECKOUT}…"
     python3 scripts/export-www.py --source "$SOURCE_CHECKOUT" --out "$LOG_DIR/www" --no-record >/dev/null
     if ! diff -rq "$LOG_DIR/www" www >"$LOG_DIR/diff.log" 2>&1; then
         red "  ✘ www/ differs from what $SOURCE_CHECKOUT exports:"
@@ -113,5 +118,6 @@ if [ -n "$SOURCE_CHECKOUT" ]; then
     green "  ✓ payload matches the game source"
 fi
 
+_done=1
 green ""
 green "smoke: all gates green"
