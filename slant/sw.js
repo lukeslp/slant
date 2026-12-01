@@ -1,8 +1,12 @@
 /* Offline worker for Slant. Written by tools/home-screen.py from runtime.json; do not edit.
-   It precaches the runtime files below and answers them cache-first. VERSION is a hash of
-   those files, so a release that changes any of them installs a new cache and drops the old. */
+   It precaches the runtime files below. VERSION is a hash of those files, so a release that
+   changes any of them installs a new cache and drops the old. The page comes from the network
+   first, so a release reaches a returning player on that visit, not the one after: the cache
+   answers it offline or when the network takes longer than PAGE_WAIT. A file asked for with a
+   version stamp (?v=) comes from the cache only while the cached copy's hash starts with that
+   stamp; a newer page's newer files come from the network until the new cache is in. */
 'use strict';
-const VERSION = '577523ff67b4';
+const VERSION = 'ef454486ece1';
 const FILES = [
   "engine.js",
   "favicon.svg",
@@ -33,6 +37,7 @@ const FILES = [
 const PREFIX = 'home-screen ' + self.registration.scope + ' ';
 const CACHE = PREFIX + VERSION;
 const BASE = new URL(self.registration.scope).pathname;
+const PAGE_WAIT = 3000;
 
 async function store(cache, name) {
   const response = await fetch(new Request(name, { cache: 'reload' }));
@@ -61,6 +66,33 @@ self.addEventListener('fetch', event => {
   try { name = decodeURIComponent(url.pathname.slice(BASE.length)); } catch (e) { return; }
   if (name === '' || name.endsWith('/')) name += 'index.html';
   if (!FILES.includes(name)) return;
-  // Version stamps (?v=) are ignored here: the page and its files come from one cache.
-  event.respondWith(caches.open(CACHE).then(cache => cache.match(name)).then(hit => hit || fetch(request)));
+  const cached = () => caches.open(CACHE).then(cache => cache.match(name));
+  if (name === 'index.html') { event.respondWith(page(request, cached)); return; }
+  const wanted = url.searchParams.get('v');
+  event.respondWith(cached().then(async hit => {
+    if (hit && (!wanted || await stamped(name, hit, wanted))) return hit;
+    try { return await fetch(request); } catch (e) { return hit || Response.error(); }
+  }));
 });
+
+// The page: the network's copy, or the cached one offline or after PAGE_WAIT.
+function page(request, cached) {
+  return new Promise(resolve => {
+    let done = false;
+    const answer = response => { if (response && !done) { done = true; resolve(response); } };
+    fetch(request).then(response => response.ok ? answer(response) : cached().then(hit => answer(hit || response)),
+      () => cached().then(hit => answer(hit || Response.error())));
+    setTimeout(() => cached().then(answer), PAGE_WAIT);
+  });
+}
+
+// Whether the cached copy is the one a stamp names: stamps are the start of a SHA-1 or SHA-256 hex digest.
+const digests = new Map();
+async function stamped(name, hit, wanted) {
+  if (!digests.has(name)) {
+    const data = await hit.clone().arrayBuffer();
+    const hex = async algo => [...new Uint8Array(await crypto.subtle.digest(algo, data))].map(b => b.toString(16).padStart(2, '0')).join('');
+    digests.set(name, await Promise.all([hex('SHA-1'), hex('SHA-256')]));
+  }
+  return wanted.length >= 6 && digests.get(name).some(d => d.startsWith(wanted.toLowerCase()));
+}
