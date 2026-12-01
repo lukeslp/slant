@@ -1,1 +1,1 @@
-Settings are grouped under headings, and Mode is now called Rules. Press Hint twice to fix a wrong diagonal. After a solve, the arrow takes you to the next board, and the board fills the whole screen on iPhone Duo.
+On the iPhone Duo's front screen, the board and the Next arrow keep clear of the camera, in line with the controls. Settings, Help and the board list are tidier, with small fixes throughout.
