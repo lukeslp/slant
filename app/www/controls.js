@@ -1,16 +1,153 @@
 /* Shared Minimal control presentation. Luke Steuber. */
 (function () {
   'use strict';
-  const config = {"id":"slant","bar":".toolbar","undo":"undo-btn","hint":"hint-btn","tools":["mark-btn","free-btn"],"settings":"settings-btn","help":"help-btn","restart":"restart-btn","completion":["next-btn"],"required":["undo-btn","hint-btn"],"keys":["arrows","select"]};
+  const config = {"id":"slant","bar":".toolbar","undo":"undo-btn","hint":"hint-btn","tools":["mark-btn","free-btn"],"settings":"settings-btn","help":"help-btn","levels":"#campaign","restart":"restart-btn","completion":["next-btn"],"required":["undo-btn","hint-btn"],"keys":["arrows","select"]};
   // Native payloads have their own release/acceptance contract.
   if (window.HEXSWEEPER_SPHERE_APP) return;
   // Where this file was loaded from; an inlined copy (a one-page build) has no
   // address, so it cannot load Access and leaves its row out on purpose.
   const here = document.currentScript && document.currentScript.src;
   const byId = id => id && document.getElementById(id);
+  const gamesIndex = 'https://lukesteuber.com/minimal/';
   const cross = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
   const restart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
   let observer;
+  function homeControl(reset) {
+    const hosted = search => { const q = new URLSearchParams(search); return q.has('minimal') || q.get('in') === 'accessible'; };
+    // Notan and Akari Classic replace the URL before this deferred script
+    // creates their restart proxy. Navigation timing retains the opening URL.
+    let openingSearch = '';
+    try { openingSearch = new URL(performance.getEntriesByType('navigation')[0].name).search; } catch (_) {}
+    if (hosted(location.search) || hosted(openingSearch) || byId('minimal-home')) return;
+    try { if (window.parent !== window && window.parent.location.origin === location.origin) return; } catch (_) {}
+    const home = document.createElement('a');
+    home.id = 'control-home';
+    home.className = [...reset.classList].filter(c => c !== 'control-restart').join(' ');
+    home.classList.add('control-home');
+    home.href = gamesIndex;
+    home.setAttribute('aria-label', 'Home');
+    home.title = 'All games';
+    home.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v11h5v-7h4v7h5V10"/></svg>';
+    // Some games take Enter on anything that is not a <button> as a move (Courier); the link keeps its own Enter.
+    home.addEventListener('keydown', e => { if (e.key === 'Enter') e.stopPropagation(); });
+    reset.after(home);
+    // Class copying misses ID selectors (#restart-btn in Slant and siblings)
+    // and button:disabled. Follow the actual button, including theme changes.
+    let frame = 0;
+    const paint = () => {
+      const style = getComputedStyle(reset);
+      for (const key of ['color', 'opacity']) home.style.setProperty(key, style[key], 'important');
+    };
+    const again = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(paint); };
+    const appearance = new MutationObserver(again);
+    for (let n = reset; n; n = n.parentElement) appearance.observe(n, { attributes: true });
+    const scheme = matchMedia('(prefers-color-scheme: dark)'), contrast = matchMedia('(forced-colors: active)');
+    scheme.addEventListener('change', again); contrast.addEventListener('change', again);
+    addEventListener('resize', again);
+    const events = ['focus', 'blur', 'pointerenter', 'pointerleave', 'pointerdown', 'pointerup', 'transitionend', 'transitioncancel'];
+    for (const event of events) reset.addEventListener(event, again);
+    again();
+    const host = new MutationObserver(() => {
+      if (byId('minimal-home')) {
+        home.remove(); host.disconnect(); appearance.disconnect(); cancelAnimationFrame(frame);
+        scheme.removeEventListener('change', again); contrast.removeEventListener('change', again);
+        removeEventListener('resize', again);
+        for (const event of events) reset.removeEventListener(event, again);
+      }
+    });
+    host.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['id'] });
+  }
+  // The readout (#readout, fixed and centered on the top row) keeps clear of
+  // the controls at the row's left: the restart button and any button a host
+  // page sets beside it (Minimal Primitives puts its Home there). It stays
+  // centered while it fits, moves right only as far as it must, and wraps
+  // before it would run under a control on either side.
+  function clearOfTopLeft(reset, bar) {
+    const read = byId('readout');
+    if (!read) return;
+    const gap = 8;
+    const fit = () => {
+      for (const k of ['margin-left', 'width', 'white-space', 'text-align']) read.style.removeProperty(k);
+      // A fixed readout, or one standing in a top row of its own (Push, Courier): either can meet the top-left controls.
+      if (!read.getClientRects().length || !read.textContent.trim()) return;
+      const row = read.getBoundingClientRect(), mid = innerWidth / 2;
+      const beside = n => { if (n === read || read.contains(n) || !n.getClientRects().length) return null; const q = n.getBoundingClientRect(); return q.bottom > row.top && q.top < row.bottom ? q : null; };
+      let left = 0, right = innerWidth - gap;
+      for (let n = reset; n; n = n.nextElementSibling) { const q = n.matches('button,a[href]') ? beside(n) : null; if (q && q.left < mid) left = Math.max(left, q.right + gap); }
+      for (const n of bar.querySelectorAll('button')) { const q = beside(n); if (q && q.right > mid) right = Math.min(right, q.left - gap); }
+      if (!left || row.left >= left) return;
+      // Too wide for the room between the controls: it takes that room's width and wraps there.
+      if (row.width > right - left) { read.style.setProperty('width', Math.max(0, right - left) + 'px'); read.style.setProperty('white-space', 'normal'); read.style.setProperty('text-align', 'center'); }
+      // A centered row moves the readout by part of its margin, so measure again until it clears.
+      let margin = 0;
+      for (let i = 0; i < 4; i++) { const now = read.getBoundingClientRect(); if (now.left >= left - 0.5) break; margin += Math.ceil(left - now.left); read.style.setProperty('margin-left', margin + 'px'); }
+    };
+    let frame = 0;
+    const again = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };
+    new MutationObserver(again).observe(read, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    // A host page that adds its own control beside the restart button.
+    if (reset.parentElement) new MutationObserver(again).observe(reset.parentElement, { childList: true });
+    addEventListener('resize', again);
+    if (document.fonts) document.fonts.ready.then(again);
+    again();
+  }
+  // The readout opens the level list. A game that names its list of boards in
+  // games.json (levels: its select, or the list that holds a button per
+  // board) takes a tap, a click, Enter or Space on #readout as a press of its
+  // Settings button, so the game opens and fills its sheet as it always does;
+  // the list is then brought into view and focused (the select itself, or the
+  // current board's button). The readout looks exactly as it did: only the
+  // pointer turns to a hand over it, and a keyboard focus ring shows where
+  // Tab reaches it. Its name stays what it shows (or the game's own label for
+  // it); its description says what a press does ("Choose a board"). An empty
+  // or hidden readout is left out of the Tab order.
+  function readoutOpensLevels() {
+    const read = byId('readout'), opener = byId(config.settings), sheet = byId(config.sheet || 'settings');
+    if (!config.levels || !read || !opener || !sheet || read.dataset.controlReadout || read.closest('button,a,[role="button"]')) return;
+    read.dataset.controlReadout = 'levels';
+    const role0 = read.getAttribute('role'), note = document.createElement('span');
+    note.id = 'control-readout-action'; note.hidden = true; note.textContent = 'Choose a ' + (config.levelsName || 'board');
+    document.body.append(note);
+    const sync = () => {
+      if ((read.getAttribute('aria-label') || read.textContent || '').trim() && !read.hidden) {
+        if (read.getAttribute('role') !== 'button') read.setAttribute('role', 'button');
+        if (read.getAttribute('tabindex') !== '0') read.setAttribute('tabindex', '0');
+        if (read.getAttribute('aria-describedby') !== note.id) read.setAttribute('aria-describedby', note.id);
+      } else {
+        if (role0) { if (read.getAttribute('role') !== role0) read.setAttribute('role', role0); } else read.removeAttribute('role');
+        read.removeAttribute('tabindex'); read.removeAttribute('aria-describedby');
+      }
+    };
+    new MutationObserver(sync).observe(read, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    sync();
+    const target = () => {
+      const list = sheet.querySelector(config.levels);
+      if (!list) return null;
+      if (list.matches('select,input,button')) return list;
+      return list.querySelector('[aria-current]:not([aria-current="false"])') || list.querySelector('button:not(:disabled),[tabindex="0"]');
+    };
+    const open = detail => {
+      if (read.getAttribute('role') !== 'button' || sheet.open || opener.disabled) return;
+      opener.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, detail }));
+      // A sheet the game opens a frame later is met there.
+      const show = () => { const n = sheet.open && target(); if (!n) return; n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'center', inline: 'nearest' }); };
+      if (sheet.open) show(); else requestAnimationFrame(show);
+    };
+    read.addEventListener('click', e => { if (read.getAttribute('role') === 'button') open(e.detail || 1); });
+    // Enter acts as it goes down; Space, as on a button, when it comes up, so
+    // the key is not still down on the list it focused.
+    let space = false;
+    read.addEventListener('keydown', e => {
+      if ((e.key !== 'Enter' && e.key !== ' ') || e.ctrlKey || e.metaKey || e.altKey || read.getAttribute('role') !== 'button') return;
+      e.preventDefault(); e.stopPropagation();
+      if (e.key === ' ') space = true; else if (!e.repeat) open(0);
+    });
+    read.addEventListener('keyup', e => {
+      if (e.key !== ' ' || !space) return;
+      space = false; e.preventDefault(); e.stopPropagation(); open(0);
+    });
+    read.addEventListener('blur', () => { space = false; });
+  }
   function apply() {
     if (document.body.dataset.controlFrame === config.id) return true;
     const existing = (config.required || []).map(byId);
@@ -29,6 +166,7 @@
       // Preserve an existing header's input boundary and delegated handlers.
       if(!reset.isConnected || bar.contains(reset))root.prepend(reset);
     }
+    if (reset) { homeControl(reset); clearOfTopLeft(reset, bar); }
     const actions=document.createElement('div'),meta=document.createElement('div');
     actions.className='control-actions';actions.setAttribute('role','group');actions.setAttribute('aria-label','Game actions');
     meta.className='control-meta';meta.setAttribute('role','group');meta.setAttribute('aria-label','Settings and help');
@@ -101,6 +239,9 @@
         if(!b||!tools.length)return null;
         const bottom=centre=>Math.max(6,Math.round(innerHeight-centre-size/2));
         if(matchMedia('(max-height:520px) and (min-width:560px)').matches){
+          // A game with nextBelow keeps its disc under the board, centred on
+          // the board, when the room below fits it; otherwise it goes beside.
+          if(config.nextBelow){const under=innerHeight-b.bottom;if(under>=size+20)return {left:Math.round((b.left+b.right)/2),bottom:bottom(b.bottom+under/2)};}
           const side=Math.min(...tools.map(r=>r.left))-b.right,x=side>=clear?b.right+side/2:b.left>=clear?b.left/2:null;
           if(x===null)return null;
           return {left:Math.round(x),bottom:bottom((Math.max(0,b.top)+Math.min(innerHeight,b.bottom))/2)};
@@ -128,7 +269,7 @@
         delete body.dataset.endLine;
         if(!lines.length)return;
         let shift=0;for(const n of [...lines].reverse()){n.style.setProperty('--control-end-shift',shift+'px');shift+=n.getBoundingClientRect().height+4;}
-        const avoid=[drawn(),...[...document.querySelectorAll('.control-toolbar button,.control-restart,#readout,.control-completion')].filter(shown).map(n=>n.getBoundingClientRect())].filter(Boolean);
+        const avoid=[drawn(),...[...document.querySelectorAll('.control-toolbar button,.control-restart,.control-home,#readout,.control-completion')].filter(shown).map(n=>n.getBoundingClientRect())].filter(Boolean);
         const meets=(r,q)=>Math.min(r.right,q.right)-Math.max(r.left,q.left)>0&&Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top)>0;
         if(!lines.some(n=>{const r=n.getBoundingClientRect();return r.left<0||r.right>innerWidth||r.top<0||avoid.some(q=>meets(r,q));}))return;
         const read=byId('readout'),under=shown(read)?read.getBoundingClientRect():null;
@@ -154,10 +295,12 @@
     bar.append(actions,meta);
     for(const n of document.querySelectorAll('dialog,[role="dialog"],.modal-overlay')){
       n.classList.add('control-sheet');
+      for (const link of n.querySelectorAll('.sheet-foot a,footer a')) if (link.textContent.trim() === 'All games') link.href = gamesIndex;
       for(const close of n.querySelectorAll('button[aria-label^="Close"],button[aria-label^="close"]')){
         close.classList.add('control-close');close.innerHTML=cross;
       }
     }
+    readoutOpensLevels();
     // Safari on iOS applies :active, the press band, only beneath a touch listener.
     document.addEventListener('touchstart',()=>{},{passive:true});
     if(config.keys&&here)try{access(completionNodes,nexts,spot,place);}catch(_){}
@@ -271,6 +414,7 @@
       row('rest','Rest after',[['0','Never'],['2','2 passes'],['4','4 passes'],['8','8 passes']]),row('highlight','Highlight',[['invert','Invert'],['outline','Outline']]),
       row('brake','Brake',[['off','Off'],['on','On']]),
       row('look','Look with',[['head','Head',!camOK],['eyes','Eyes',!camOK],['pointer','Pointer'],['tracker','Eye tracker',!trackOK]]),row('hold','Hold',HOLDS.map(h=>[String(h),h/1000+' s'])),row('flip','Up and down',[['off','As I move'],['on','Flipped']]),cal);
+    if(cameraGame)sheet.querySelector('#calibrate')?.closest('.row')?.after(rows.flip.node);
     // A clinician's lock (minimal-access.v1:locked, set by the accessible app):
     // the Access rows show their values but cannot be changed here.
     const locked=()=>{try{return localStorage.getItem('minimal-access.v1:locked')==='1';}catch(_){return false;}};
@@ -305,13 +449,26 @@
     let loading=null;
     function ensure(then){
       if(engine){then(engine);return;}
-      loading=loading||new Promise((done,fail)=>{const n=document.createElement('script');n.src=new URL('./access.js?v=c99b2bd9',here).href;n.onload=()=>window.MinimalAccessEngine?done():fail();n.onerror=fail;document.head.append(n);});
+      loading=loading||new Promise((done,fail)=>{const n=document.createElement('script');n.src=new URL('./access.js?v=0fba741b',here).href;n.onload=()=>window.MinimalAccessEngine?done():fail();n.onerror=fail;document.head.append(n);});
       loading.then(()=>{loadNote.hidden=true;engine=engine||window.MinimalAccessEngine({config,prefs,save,paintRows,completionNodes,nexts,spot,place,here,SPEEDS,exact});then(engine);},()=>{loading=null;loadNote.hidden=false;document.body.dataset.accessError='load';});
     }
     paintRows();
     if(prefs.mode!=='off')requestAnimationFrame(()=>ensure(e=>e.set(false)));
 
   }
+  // Safe-area insets can arrive after the first layout with no change in window size: WebKit on the folded iPhone
+  // Duo's outer screen hands over the camera column late. A hidden fixed probe sized by the insets notices, and one
+  // resize event lets every game refit to the room it now has.
+  (()=>{
+    if(!('ResizeObserver' in window)||document.getElementById('control-insets'))return;
+    const probe=document.createElement('div');probe.id='control-insets';probe.setAttribute('aria-hidden','true');
+    probe.style.cssText='position:fixed;top:0;left:0;width:calc(1px + env(safe-area-inset-left) + env(safe-area-inset-right));height:calc(1px + env(safe-area-inset-top) + env(safe-area-inset-bottom));visibility:hidden;pointer-events:none;z-index:-1';
+    (document.body||document.documentElement).append(probe);
+    // Layout size, not the painted box: a game that tilts or scales the page must not look like an inset change.
+    const size=()=>probe.offsetWidth+'x'+probe.offsetHeight;
+    let last=size(),queued=false;
+    new ResizeObserver(()=>{const now=size();if(now===last||queued)return;last=now;queued=true;requestAnimationFrame(()=>{queued=false;dispatchEvent(new Event('resize'));});}).observe(probe);
+  })();
   if(!apply()){
     observer=new MutationObserver(()=>{if(apply())observer.disconnect();});
     observer.observe(document.body,{childList:true,subtree:true});

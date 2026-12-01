@@ -25,7 +25,9 @@ shipping a half-applied payload:
 5. Points shared puzzle links at https://lukesteuber.com/games/slant/ instead of
    the web view's own origin (capacitor://localhost or https://localhost),
    which nobody else could open.
-6. Adds two files the shell owns, from app/native/, and links them from
+6. Adds an empty, hidden <span id="minimal-home"> after <body> so the shared
+   control frame leaves out its web Home link (game-riffs PR 291).
+7. Adds two files the shell owns, from app/native/, and links them from
    index.html: duo-layout.css (iPhone Duo; holds no rules now, the board spans
    the hinge) and native.js (hands the Download button's picture to the
    system share sheet, since neither web view saves a blob download; inert in
@@ -134,6 +136,11 @@ def export(source: Path, out: Path) -> list[str]:
     html = replace_once(html, HEAD_END, '<link rel="stylesheet" href="./duo-layout.css">\n' + HEAD_END, "index.html </head>")
     # native.js goes last, after the game's own scripts.
     html = replace_once(html, "</body>", '<script src="./native.js"></script></body>', "index.html </body>")
+    # The shared control frame adds a Home link to the web games index unless the page has an
+    # element with this id (game-riffs PR 291). In the app Home would leave the game for a web page.
+    html = replace_once(html, "<body>", '<body><span id="minimal-home" hidden></span>', "index.html <body>")
+    if "byId('minimal-home')" not in (source / "controls.js").read_text():
+        die("controls.js no longer checks for #minimal-home; find how the web Home link is turned off now")
     bad = [m.group(0) for m in OFF_DEVICE.finditer(html)]
     if bad:
         die(f"index.html still loads something off the device: {bad}")
