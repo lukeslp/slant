@@ -25,9 +25,9 @@ shipping a half-applied payload:
 5. Points shared puzzle links at https://lukesteuber.com/games/slant/ instead of
    the web view's own origin (capacitor://localhost or https://localhost),
    which nobody else could open.
-7. Adds an empty, hidden <span id="minimal-home"> after <body> so the shared
+6. Adds an empty, hidden <span id="minimal-home"> after <body> so the shared
    control frame leaves out its web Home link (game-riffs PR 291).
-6. Adds two files the shell owns, from app/native/, and links them from
+7. Adds two files the shell owns, from app/native/, and links them from
    index.html: duo-layout.css (iPhone Duo; holds no rules now, the board spans
    the hinge) and native.js (hands the Download button's picture to the
    system share sheet, since neither web view saves a blob download; inert in
