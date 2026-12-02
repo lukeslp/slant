@@ -21,7 +21,7 @@ shipping a half-applied payload:
    script, style, font and image to the bundled files. With it, the Access
    frame hides its camera and eye-tracker rows (they need WebAssembly or a
    socket to 127.0.0.1).
-4. Keeps the <title> as "Slant".
+4. Normalizes the local or upstream <title> to "Slant".
 5. Points shared puzzle links at https://lukesteuber.com/games/slant/ instead of
    the web view's own origin (capacitor://localhost or https://localhost),
    which nobody else could open.
@@ -65,7 +65,7 @@ PWA_SCRIPT = re.compile(r'<script src="\./pwa\.js(\?v=[0-9a-f]+)?" defer></scrip
 SCORE_SCRIPTS = [re.compile(r'<script src="\./%s(\?v=[0-9a-f]+)?"></script>' % re.escape(name)) for name in sorted(SCORE_FILES)]
 MANIFEST_LINK = '<link rel="manifest" href="./manifest.webmanifest">\n'
 TOUCH_ICON_LINK = '<link rel="apple-touch-icon" href="./icons/icon-180.png">\n'
-TITLE = re.compile(r"<title>Slant</title>")
+TITLE = re.compile(r"<title>Slant(?: · Luke Steuber)?</title>")
 CHARSET = '<meta charset="utf-8">'
 CSP = (
     "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
