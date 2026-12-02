@@ -4,11 +4,11 @@
 // its own drawing under slant.free.v1 and never touches campaign saves. It is
 // opened by the pencil after the puzzle actions, and its size is chosen on its own screen.
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict');
-const{chromium}=require(process.env.PLAYWRIGHT_MODULE||'/Users/luke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core');
+const{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++;},eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++;};
 const out=fs.mkdtempSync(path.join(os.tmpdir(),'slant-free-')),errors=[];
 const campaign=JSON.stringify({version:1,at:'intro3',boards:{intro3:[1,0,2,0,0,0,0,0,0]},generated:null});
-(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/Users/luke/Library/Caches/ms-playwright/chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'});try{
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});try{
 const c=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true,reducedMotion:'reduce'});
 await c.grantPermissions(['clipboard-read','clipboard-write'],{origin:'https://slant.test'});
 await c.route('https://slant.test/**',r=>{const f=new URL(r.request().url()).pathname.slice(1)||'index.html';return !f.includes('..')&&fs.existsSync(path.join(__dirname,f))?r.fulfill({path:path.join(__dirname,f)}):r.fulfill({status:404});});

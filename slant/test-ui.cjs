@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'/Users/luke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const E=require('./engine'),L=require('./levels'),out=process.env.SLANT_OUT||'/tmp/minimal-classics-slant';fs.mkdirSync(out,{recursive:true});
 const started=Date.now();const stats={checks:0,geometry:[],errors:[],axe:[]};const ok=(v,m)=>{assert.ok(v,m);stats.checks++;},eq=(a,b,m)=>{assert.deepEqual(a,b,m);stats.checks++;};
 const whitelist=new Set(['index.html','engine.js','levels.js','slant.js','regions.js','paint-input.js','score-clock.js','scores.js','slant.css','favicon.svg','fonts/IBMPlexMono-500.woff2','fonts/IBMPlexSans-400.woff2']);
@@ -12,9 +12,9 @@ async function drag(p,ids,{cancel=false,escape=false,root='#board'}={}){const a=
 async function touch(p,ids,cancel=false,root='#board'){const s=await p.context().newCDPSession(p);const a=await point(p,ids[0],root);await s.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[a]});for(const i of ids.slice(1))await s.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[await point(p,i,root)]});await s.send('Input.dispatchTouchEvent',{type:cancel?'touchCancel':'touchEnd',touchPoints:[]});await s.detach();}
 async function settings(p){await p.locator('#settings-btn').click();}
 async function close(p,id='settings'){await p.locator('#'+id+' .sheet-x').click();await p.waitForFunction(id=>document.activeElement.id===id+'-btn',id);}
-async function axe(p,target){await p.addScriptTag({path:process.env.AXE_PATH||'/Users/luke/workspace/inclusion-economics/node_modules/axe-core/axe.min.js'});const v=await p.evaluate(async target=>(await axe.run(document.querySelector(target))).violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)})),target);stats.axe.push({target,violations:v});eq(v,[],'axe '+target);}
+async function axe(p,target){await p.addScriptTag({path:process.env.AXE_PATH||require.resolve('axe-core/axe.min.js')});const v=await p.evaluate(async target=>(await axe.run(document.querySelector(target))).violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)})),target);stats.axe.push({target,violations:v});eq(v,[],'axe '+target);}
 const fixture=(p,state,completed=[])=>({'slant.current.v1':{version:1,at:p.id,boards:{[p.id]:state},generated:null},'slant.progress.v1':{version:1,completed}});
-(async()=>{browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/Users/luke/Library/Caches/ms-playwright/chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',args:['--no-sandbox']});try{
+(async()=>{browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});try{
 // Header restart clears only this board, persists, and is undone as one move.
 {
 const {p,c}=await open();await p.locator('#hint-btn').click();await p.locator('#hint-btn').click();const before=await cells(p),identity=await p.evaluate(()=>__slant.at);ok(before.some(v=>v!==0),'restart has a move to clear');

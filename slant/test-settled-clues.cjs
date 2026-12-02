@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),E=require('./engine'),L=require('./levels');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'/Users/luke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core');
-(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/Users/luke/Library/Caches/ms-playwright/chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'});try{
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});try{
 for(const theme of ['light','dark']){const p=await browser.newPage({viewport:{width:390,height:844},colorScheme:theme,reducedMotion:'reduce'}),board=L.find(b=>b.id==='intro3'),state=E.count(board,2).answer.slice();state[0]=0;const errors=[];p.on('pageerror',e=>errors.push(e.message));
 if(!process.env.PUBLIC_BASE)await p.route('http://slant.test/**',r=>r.fulfill({path:path.join(__dirname,new URL(r.request().url()).pathname.slice(1)||'index.html')}));
 await p.addInitScript(({id,state})=>{localStorage.clear();localStorage.setItem('slant.primer.v1','1');localStorage.setItem('slant.current.v1',JSON.stringify({version:1,at:id,boards:{[id]:state},generated:null}));},{id:board.id,state});

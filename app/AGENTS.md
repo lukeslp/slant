@@ -4,14 +4,15 @@ Capacitor shell around the Slant puzzle for iOS and Android, modeled on
 Notan's `app/` (lukeslp/notan), itself modeled on Hexsweeper's. Read
 `README.md` first: it records the id
 `com.oneimpossiblethingatatime.slant` (confirmed 2026-11-14; permanent once a
-store has it), the owner's decisions, and the six changes the exporter makes.
+store has it), the owner's decisions, and the seven changes the exporter makes.
 
 ## The one rule
 
 **`www/` is generated. Never edit it by hand.** `scripts/export-www.py`
 writes it from the game in `../slant/` plus the two files in `native/`, and
-records the source commits and checksums in `WWW_SOURCE.txt`;
-`scripts/smoke.sh` fails on any drift. Gameplay, copy and look are fixed in
+records base commits, working-tree state and checksums in the generated,
+ignored `WWW_SOURCE.txt`. `scripts/smoke.sh` regenerates the payload before
+checking it. Gameplay, copy and look are fixed in
 game-riffs `slant/` (the source of truth), synced here with
 `../tools/sync-from-game-riffs.sh`, then re-exported. Nothing about the game
 is authored in this folder.
@@ -38,15 +39,13 @@ native code each). `capacitor.config` stays `.js`.
 
 ## Simulators and emulators
 
-Other sessions share napoleon's simulators and `emulator-5562`. This app's
-checks used its own: iOS 27.2 "Slant iPhone 6.9", "Slant iPad 13" and
-"Slant iPhone Duo", and the AVD `Slant_Check_API36` on port 5566.
+Use dedicated simulators and an available emulator port for this app's checks.
+The device checklist and dated results are in `docs/DEVICE_VERIFY.md`.
 
 ## Safety
 
 No secrets in this tree. iOS signing is automatic under the owner's team.
-Android release signing reads `SLANT_ANDROID_*` environment variables
-(android-release-toolkit profile `slant`); the keystore lives outside the
-repository. Store records, uploads to App Store Connect, Google Play,
+Android release signing reads `SLANT_ANDROID_*` environment variables;
+the keystore lives outside the repository. Store records, uploads to App Store Connect, Google Play,
 F-Droid or the downloads site, and publishing the privacy page are the
 owner's to trigger.

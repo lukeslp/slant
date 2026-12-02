@@ -20,5 +20,5 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The fonts in fonts/ (IBM Plex Sans and IBM Plex Mono) are not covered by this
-license. They are licensed under the SIL Open Font License 1.1; see fonts/OFL.txt.
+The fonts in slant/fonts/ (IBM Plex Sans and IBM Plex Mono) are not covered by this
+license. They are licensed under the SIL Open Font License 1.1; see slant/fonts/OFL.txt.

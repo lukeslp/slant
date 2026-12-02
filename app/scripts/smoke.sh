@@ -4,10 +4,11 @@
 #
 # Usage (from app/):
 #   scripts/smoke.sh                       # integrity + cap sync
+#   scripts/smoke.sh --payload-only        # no native dependencies needed
 #   scripts/smoke.sh --with-source DIR     # also regenerate www/ from a Slant
 #                                          # game folder and diff (for example
 #                                          # ../slant at the recorded commit, or
-#                                          # ~/workspace/game-riffs/slant at the
+#                                          # /path/to/game-riffs/slant at the
 #                                          # upstream commit)
 
 set -euo pipefail
@@ -16,9 +17,17 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
 SOURCE_CHECKOUT=""
-if [ "${1:-}" = "--with-source" ]; then
-    SOURCE_CHECKOUT="${2:?--with-source needs a path to a Slant game folder}"
-fi
+PAYLOAD_ONLY=0
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --with-source) SOURCE_CHECKOUT="${2:?--with-source needs a path to a Slant game folder}"; shift 2 ;;
+        --payload-only) PAYLOAD_ONLY=1; shift ;;
+        *) printf 'smoke: unknown argument %s\n' "$1" >&2; exit 2 ;;
+    esac
+done
+
+# The payload and its manifest are generated, including in a fresh checkout.
+python3 scripts/export-www.py
 
 red()   { printf '\033[31m%s\033[0m\n' "$*" >&2; }
 green() { printf '\033[32m%s\033[0m\n'  "$*"; }
@@ -30,7 +39,8 @@ LOG_DIR="$(mktemp -d)"
 trap 'rc=$?; rm -rf "$LOG_DIR"; [ "${_done:-}" = 1 ] || [ "$rc" -ne 0 ] || rc=1; exit "$rc"' EXIT
 
 TOTAL=4
-[ -n "$SOURCE_CHECKOUT" ] && TOTAL=5
+[ "$PAYLOAD_ONLY" = 1 ] && TOTAL=2
+[ -z "$SOURCE_CHECKOUT" ] || TOTAL=$((TOTAL + 1))
 gold "── smoke: slant app at $(git rev-parse --short HEAD 2>/dev/null || echo 'no-git') ──"
 
 # 1. www/ matches the checksums recorded when it was exported.
@@ -86,17 +96,20 @@ if grep -Eqi "\bcolour" www/index.html www/slant.js www/privacy.html; then
     red "  ✘ www/ says \"colour\": fix it in game-riffs slant/, sync, re-export"; exit 1
 fi
 
+if [ "$PAYLOAD_ONLY" = 0 ]; then
+# Use the installed CLI directly so a missing dependency cannot trigger a download.
+[ -x node_modules/.bin/cap ] || { red "  ✘ Capacitor CLI missing; install app dependencies first"; exit 1; }
 # 3. Capacitor can stage the iOS project.
-gold "[3/$TOTAL] npx cap sync ios…"
-if ! npx cap sync ios >"$LOG_DIR/ios.log" 2>&1; then
+gold "[3/$TOTAL] cap sync ios…"
+if ! ./node_modules/.bin/cap sync ios >"$LOG_DIR/ios.log" 2>&1; then
     red "  ✘ cap sync ios failed"; tail -20 "$LOG_DIR/ios.log" >&2; exit 1
 fi
 [ -f ios/App/App/public/index.html ] || { red "  ✘ ios/App/App/public/index.html missing after sync"; exit 1; }
 green "  ✓ payload staged into the iOS project"
 
 # 4. Capacitor can stage Android, and the manifest asks for no permission.
-gold "[4/$TOTAL] npx cap sync android…"
-if ! npx cap sync android >"$LOG_DIR/android.log" 2>&1; then
+gold "[4/$TOTAL] cap sync android…"
+if ! ./node_modules/.bin/cap sync android >"$LOG_DIR/android.log" 2>&1; then
     red "  ✘ cap sync android failed"; tail -20 "$LOG_DIR/android.log" >&2; exit 1
 fi
 [ -f android/app/src/main/assets/public/index.html ] || { red "  ✘ Android public/index.html missing after sync"; exit 1; }
@@ -104,10 +117,11 @@ if grep -q '<uses-permission' android/app/src/main/AndroidManifest.xml; then
     red "  ✘ the Android manifest requests a permission; this app needs none"; exit 1
 fi
 green "  ✓ payload staged into the Android project; no permissions"
+fi
 
 # 5. Optional: www/ is exactly what the given game folder exports to.
 if [ -n "$SOURCE_CHECKOUT" ]; then
-    gold "[5/$TOTAL] payload matches ${SOURCE_CHECKOUT}…"
+    gold "[$TOTAL/$TOTAL] payload matches ${SOURCE_CHECKOUT}…"
     python3 scripts/export-www.py --source "$SOURCE_CHECKOUT" --out "$LOG_DIR/www" --no-record >/dev/null
     if ! diff -rq "$LOG_DIR/www" www >"$LOG_DIR/diff.log" 2>&1; then
         red "  ✘ www/ differs from what $SOURCE_CHECKOUT exports:"

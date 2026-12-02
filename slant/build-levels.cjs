@@ -25,5 +25,5 @@ for(let k=0;k<4;k++){
 }
 levels.unshift(...warmups);
 const wrapper="(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.SlantLevels=factory();})(typeof globalThis!=='undefined'?globalThis:this,function(){";
-fs.writeFileSync(__dirname+'/levels.js','/* 54 original Slant boards by Luke Steuber; four small lead-ins and a graded campaign. */\n'+wrapper+'const levels='+JSON.stringify(levels)+';Object.defineProperty(levels,\'seedPool\',{value:'+JSON.stringify(seedPool.map(p=>p.id))+'.map(id=>levels.find(p=>p.id===id))});return levels;});\n');
+fs.writeFileSync(__dirname+'/levels.js','/* 54 original Slant boards; four small lead-ins and a graded campaign. */\n'+wrapper+'const levels='+JSON.stringify(levels)+';Object.defineProperty(levels,\'seedPool\',{value:'+JSON.stringify(seedPool.map(p=>p.id))+'.map(id=>levels.find(p=>p.id===id))});return levels;});\n');
 fs.mkdirSync('/tmp/minimal-classics-slant',{recursive:true});fs.writeFileSync('/tmp/minimal-classics-slant/campaign-construction.json',JSON.stringify({records,order:levels.map(p=>({id:p.id,size:p.w,score:difficultyScore(p)}))},null,2));console.log(levels.map(p=>p.id+':'+p.w).join(' '));

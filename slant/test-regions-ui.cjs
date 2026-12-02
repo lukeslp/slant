@@ -1,9 +1,9 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),E=require('./engine'),L=require('./levels');
-const{chromium}=require(process.env.PLAYWRIGHT_MODULE||'/Users/luke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core');
+const{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const production=process.env.PRODUCTION==='1',activeKey=production?'slant.current.v1':'slant.regions-preview.current.v1',otherKey=production?'slant.regions-preview.current.v1':'slant.current.v1';
 const out='/tmp/slant-regions';fs.mkdirSync(out,{recursive:true});let checks=0;const errors=[];const ok=(v,m)=>{assert.ok(v,m);checks++;},eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++;};
-(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/Users/luke/Library/Caches/ms-playwright/chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'});try{
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});try{
 for(const viewport of[{width:390,height:844},{width:1000,height:1000}]){
 const c=await browser.newContext({viewport,colorScheme:'dark',reducedMotion:'reduce'}),p=await c.newPage(),base=process.env.PUBLIC_BASE||(production?'https://slant.test/games/slant/':'https://slant.test/games/slant-preview/');
 if(!process.env.PUBLIC_BASE)await c.route('https://slant.test/**',r=>{const file=new URL(r.request().url()).pathname.replace(new URL(base).pathname,'')||'index.html',f=path.join(__dirname,file);return !file.includes('..')&&fs.existsSync(f)?r.fulfill({path:f}):r.fulfill({status:404});});await c.route('https://stats.dr.eamer.dev/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:''}));p.on('pageerror',e=>errors.push(e.message));

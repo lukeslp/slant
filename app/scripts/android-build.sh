@@ -34,5 +34,5 @@ if [ "$(uname -s)" = "Darwin" ]; then
 fi
 
 cd "$REPO_ROOT"
-pnpm exec cap sync android
+pnpm run cap:sync:android
 exec ./android/gradlew --project-dir android "$TASK"

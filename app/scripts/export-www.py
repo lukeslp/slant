@@ -21,7 +21,7 @@ shipping a half-applied payload:
    script, style, font and image to the bundled files. With it, the Access
    frame hides its camera and eye-tracker rows (they need WebAssembly or a
    socket to 127.0.0.1).
-4. Drops the name from the <title> ("Slant · ..." becomes "Slant").
+4. Keeps the <title> as "Slant".
 5. Points shared puzzle links at https://lukesteuber.com/games/slant/ instead of
    the web view's own origin (capacitor://localhost or https://localhost),
    which nobody else could open.
@@ -65,7 +65,7 @@ PWA_SCRIPT = re.compile(r'<script src="\./pwa\.js(\?v=[0-9a-f]+)?" defer></scrip
 SCORE_SCRIPTS = [re.compile(r'<script src="\./%s(\?v=[0-9a-f]+)?"></script>' % re.escape(name)) for name in sorted(SCORE_FILES)]
 MANIFEST_LINK = '<link rel="manifest" href="./manifest.webmanifest">\n'
 TOUCH_ICON_LINK = '<link rel="apple-touch-icon" href="./icons/icon-180.png">\n'
-TITLE = re.compile(r"<title>Slant · [^<]*</title>")
+TITLE = re.compile(r"<title>Slant</title>")
 CHARSET = '<meta charset="utf-8">'
 CSP = (
     "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
@@ -163,8 +163,6 @@ def record(source: Path, out: Path) -> None:
     tracked = [*(f"{rel}/{f}" for f in json.loads((source / "runtime.json").read_text())["files"]), f"{rel}/runtime.json"]
     native = [f"app/native/{n}" for n in NATIVE_FILES]
     dirty = git(REPO_ROOT, "status", "--porcelain", "--untracked-files=all", "--", *tracked, *native)
-    if dirty:
-        die("the game source or app/native has uncommitted changes; commit them before exporting so the payload has a source commit")
     # The last commit that touched the game files (normally a sync from
     # game-riffs), not HEAD: other commits do not change the game.
     commit = git(REPO_ROOT, "log", "-1", "--format=%H", "--", *tracked)
@@ -174,13 +172,15 @@ def record(source: Path, out: Path) -> None:
     lines = [
         "# Vendored payload provenance. Do not hand-edit www/.",
         "#",
-        "# Regenerate from app/ at the source commit below:",
+        "# Regenerate from app/ using the working tree:",
         "#   python3 scripts/export-www.py",
         "# scripts/smoke.sh verifies these checksums; scripts/export-www.py lists",
-        "# the six deliberate differences from the web game.",
+        "# the seven deliberate differences from the web game.",
+        "# Commits identify the base; inputs_state records local modifications.",
         "",
         "source_repo     https://github.com/lukeslp/slant",
         f"source_commit   {commit}",
+        f"inputs_state    {'modified' if dirty else 'clean'}",
     ]
     if upstream:
         lines.append(f"upstream        https://github.com/lukeslp/game-riffs slant/ at {upstream.group(1)}")

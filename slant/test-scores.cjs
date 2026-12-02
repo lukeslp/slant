@@ -1,11 +1,11 @@
 'use strict';
 // Slant scores end to end: a real score service, a real solve, share and removal.
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{spawn}=require('node:child_process');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'/Users/luke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core'),E=require('./engine'),L=require('./levels');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core'),E=require('./engine'),L=require('./levels');
 (async()=>{const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'slant-scores-')),server=spawn('python3',['-B',path.join(__dirname,'../bridges/leaderboard/server.py'),'--port','0','--db',path.join(tmp,'scores.sqlite3')]);
  const api=await new Promise((resolve,reject)=>{server.stdout.once('data',d=>resolve(d.toString().trim()));server.once('error',reject);server.once('exit',code=>reject(Error('Server exited '+code)));});
  const site='http://localhost:5998',types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png'};
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/Users/luke/Library/Caches/ms-playwright/chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'});
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  let checks=0,posts=0,starts=0;
  // The service files a run faster than a person could tap as practice, so these robot solves are aged past that floor first.
  const age=()=>require('node:child_process').spawnSync('sqlite3',[path.join(tmp,'scores.sqlite3'),'UPDATE runs SET started=started-120000 WHERE seconds IS NULL']),waitFor=async f=>{for(let k=0;k<200&&!f();k++)await new Promise(r=>setTimeout(r,25));if(!f())throw Error('run did not start');};const ok=(v,m)=>{assert.ok(v,m);checks++;},errors=[];
