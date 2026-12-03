@@ -148,10 +148,11 @@ repository. For example, with those paths configured:
 
 ```bash
 node slant/test-ui.cjs
+node slant/test-regions-ui.cjs
 node slant/test-download.cjs
 ```
 
-`test-ui.cjs` also runs the mode checks; `test-download.cjs` runs the share
+`test-regions-ui.cjs` also runs the mode checks; `test-download.cjs` runs the share
 checks. `test-scores.cjs` needs `bridges/leaderboard/server.py` in a sibling
 `bridges/` directory and the `sqlite3` CLI. That service is in game-riffs and
 is not included here. Native builds require installed Capacitor dependencies,
