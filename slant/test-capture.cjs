@@ -4,12 +4,12 @@
    and lostpointercapture arrives ahead of pointerup. These checks send that
    exact order through the browser's input pipeline. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'/Users/luke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const base=process.env.PUBLIC_BASE||'http://slant.test/';
 let checks=0,browser;const errors=[];
 const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++;},ok=(a,m)=>{assert.ok(a,m);checks++;};
 async function open(){const c=await browser.newContext({viewport:{width:900,height:1000}});if(!process.env.PUBLIC_BASE)await c.route('http://slant.test/**',r=>{const f=new URL(r.request().url()).pathname.slice(1)||'index.html';return !f.includes('..')&&fs.existsSync(path.join(__dirname,f))?r.fulfill({path:path.join(__dirname,f)}):r.fulfill({status:404});});await c.route('https://stats.dr.eamer.dev/**',r=>r.fulfill({status:200,contentType:'application/javascript',body:''}));await c.addInitScript(()=>{try{localStorage.setItem('slant.primer.v1','1');}catch(_){}});const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base+'?puzzle=s10');await p.waitForFunction(()=>window.__slant&&document.querySelectorAll('#board .cell').length===25);await p.evaluate(()=>{window.__order=[];for(const t of['pointerup','lostpointercapture'])document.addEventListener(t,()=>window.__order.push(t),true);});return{p,c,cdp:await c.newCDPSession(p)};}
-(async()=>{browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/Users/luke/Library/Caches/ms-playwright/chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'});try{
+(async()=>{browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});try{
 const {p,c,cdp}=await open();
 const at=i=>p.evaluate(i=>{const r=document.querySelectorAll('#board .cell')[i].getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2};},i);
 const row=n=>p.evaluate(n=>Array.from(__slant.S.cells.slice(n*5,n*5+3)),n);

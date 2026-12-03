@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'/Users/luke/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const base=process.env.PUBLIC_BASE||'http://slant.test/';
 const L=require('./levels'),out='/tmp/minimal-classics-slant';let checks=0,browser;const errors=[];
 const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++;},ok=(a,m)=>{assert.ok(a,m);checks++;};
@@ -9,7 +9,7 @@ const snap=(p,practice=false)=>p.evaluate(practice=>{const s=practice?__slant.P:
 async function pt(p,i=0,root='#board'){const r=await p.locator(root+' .cell').nth(i).boundingBox();return{x:r.x+r.width/2,y:r.y+r.height/2};}
 async function down(p,i=0,root='#board'){const a=await pt(p,i,root);await p.mouse.move(a.x,a.y);await p.mouse.down();return a;}
 async function select(p,id){await p.locator('#settings-btn').click();await p.locator('#campaign').selectOption(id);}
-(async()=>{browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/Users/luke/Library/Caches/ms-playwright/chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'});try{
+(async()=>{browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});try{
 {
 const {p,c}=await open();const cell=p.locator('#board .cell').first(),blank=await snap(p);
 await cell.click({button:'right'});await cell.focus();await p.keyboard.press('l');eq(await snap(p),blank,'empty secondary and L are no-ops');

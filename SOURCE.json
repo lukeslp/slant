@@ -49,5 +49,21 @@
     "slant/test-settled-clues.cjs": "0e1bc86133fd4209ade5ba454d0a7b201c2e9d4d5563fb59b70b753a38d5ab0e",
     "slant/test-share.cjs": "1ce84a797ce73105b99eb5196a4e484755bc4d9ed13059537a39115a66516787",
     "slant/test-ui.cjs": "a422ff5667afd7d714f56bec65312d605b6d9daef6e56f26b35873b019f07c6f"
+  },
+  "localChanges": {
+    "slant/access.js": "44de7b2715d0eefd344bfd61102bafb612acac3c682b840a99815d772059ea7c",
+    "slant/bridge-client.js": "49bcd2517b60d1967f2e34cfcea310efca22a1f0ae2108bfd361108ed51ab091",
+    "slant/build-levels.cjs": "cdd87dbfdb097921ff846ca3074828334acbcf7fd3c01727272d39389b830e74",
+    "slant/index.html": "a3b263329f3a0655642dfb7fc473f460ac2c2e776302c8e22ce78bacf04e057e",
+    "slant/levels.js": "3ca053bb9ecefeb7d308da583dd615519680590f4a25054a1e14ff799bd4a37c",
+    "slant/test-capture.cjs": "e13d12e4b14e1b4e8d8dd05b560e43b94e73484c897bbb7c17c146773760e4aa",
+    "slant/test-download.cjs": "b341ec551965da33c669924a537c9d76ada7eff8ec9c6755e863b7ccac30bf5c",
+    "slant/test-feedback.cjs": "aa0c9a8ff17000e6d2faaa3fe10e958e308d1c3e65cbd3deb70373fc54d5cad7",
+    "slant/test-free.cjs": "894e4274267237c0ff9460a9b103b043c235fb99bbfd656dbbb5e94bc772cba1",
+    "slant/test-locks.cjs": "89aba1bd217e5bf2a395219f078f925e12c3dc6c0d4ebafa6237cf675802254e",
+    "slant/test-regions-ui.cjs": "4efd6b3edfd02261555905cada60662e01f38a9100cd078a2324cd3c43086ccd",
+    "slant/test-scores.cjs": "bc550313611392acee50af1e1356366ee42b4dc0d270a68befd74be070a49e9b",
+    "slant/test-settled-clues.cjs": "96caaf6f0e4a2d7d3c107531e6f13400ed87a42937621a868b190299148311aa",
+    "slant/test-ui.cjs": "ecdc13811fd397e2ef19305b8b0fa515d9eda2165d433792c2f198b002580ff2"
   }
 }

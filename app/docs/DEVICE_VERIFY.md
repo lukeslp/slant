@@ -54,12 +54,9 @@ Checklist for each candidate, then the record of each run.
 
 ## 2026-11-14, payload 16b71d2 (game-riffs 7fb1780), debug builds
 
-Simulators (napoleon, Xcode 27.2, iOS 27.2 runtime), made for this app so
-other sessions' simulators were not touched: "Slant iPhone 6.9" (iPhone 17
-Pro Max), "Slant iPad 13" (iPad Pro 13-inch M5), "Slant iPhone Duo".
-Emulator: AVD `Slant_Check_API36` (Pixel 6, API 36.1, Google APIs) on port
-5566. The Mac's load average was 150–350 during the run, so first loads were
-slow (30 s for the first iOS WebView load).
+Simulators (Xcode 27.2, iOS 27.2 runtime): iPhone 17 Pro Max,
+iPad Pro 13-inch M5 and iPhone Duo. Android emulator: Pixel 6, API 36.1,
+Google APIs. First iOS WebView loads took about 30 seconds during this run.
 
 Android checks drove the WebView over Chrome DevTools (debug build) to seed
 saves and press buttons, plus real `adb shell input` taps where a user

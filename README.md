@@ -7,18 +7,27 @@ Android app.
 | Path | What it is |
 |---|---|
 | `slant/` | The game: plain HTML, CSS and JavaScript, copied from `slant/` in game-riffs, my private games repository. Development and the web release at <https://lukesteuber.com/games/slant/> stay there |
-| `SOURCE.json` | The game-riffs commit `slant/` came from, with the SHA-256 of every file |
+| `SOURCE.json` | The upstream game-riffs revision and file checksums, plus checksums for local edits |
 | `tools/sync-from-game-riffs.sh` | Copies `slant/` from a game-riffs commit and commits it as `Sync slant/ from game-riffs <sha>` |
 | `app/` | The native app: a Capacitor shell around the game, for iOS and Android. Start with [app/README.md](app/README.md) |
 
-The game is synced at game-riffs `4a9c688` (November 18, 2026), the same
-commit Minimal Primitives 0.5.11 and the web release run. Earlier syncs:
-`ff6f321` and `7fb1780` (November 14); before that this repository was a
-one-commit snapshot from game-riffs `7d12e79` (October 11, 2026).
+The game is based on game-riffs `7ee07d5` (November 30, 2026), as recorded
+in `SOURCE.json`. Its `files` map preserves upstream checksums; `localChanges`
+records checksums for local title, comment and test-configuration edits. A new
+sync replaces those edits with the upstream source.
 
 Open `slant/index.html` through any local static server to play the web
-version. Its tests are the `test-*.cjs` files in `slant/`; the app's checks
-are in `app/README.md`.
+version. The engine and region checks need only Node.js:
+
+```bash
+node slant/test-engine.cjs
+node slant/test-regions.cjs
+```
+
+Browser tests are the other `test-*.cjs` files in `slant/`; their configuration
+and the native app's build checks are in [app/README.md](app/README.md).
+Browser tests require a separate Playwright installation, and the score test
+also needs the game-riffs leaderboard service, which is not included here.
 
 ## Rights
 

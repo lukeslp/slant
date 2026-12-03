@@ -3,9 +3,19 @@
 .pnpm-store/
 
 # Build outputs
+/www/
+/WWW_SOURCE.txt
 dist/
 build/
 *.dist
+
+# Native signing material
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.mobileprovision
+*.provisionprofile
 
 # Environment variables
 .env

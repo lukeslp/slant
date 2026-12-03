@@ -11,16 +11,16 @@ The app opens straight onto the board, exactly like the web game: the four
 one-idea opening boards on a first launch, otherwise wherever the saved game
 left off. Settings and How to play are the game's own sheets.
 
-## Decisions for the owner
+## App configuration
 
-| Decision | Proposed | Why |
+| Setting | Value | Notes |
 |---|---|---|
-| iOS bundle id and Android application id | **`com.oneimpossiblethingatatime.slant`** (one id for both). Confirmed by Luke 2026-11-14 | Slant has no domain of its own; this follows Minimal Primitives' `com.oneimpossiblethingatatime.minimalprimitives`. **Permanent after the first upload to either store.** To change it: `capacitor.config.js`, `android/app/build.gradle` (`namespace`, `applicationId`, plus the Java package folder), `res/values/strings.xml`, and `PRODUCT_BUNDLE_IDENTIFIER` in the Xcode project |
+| iOS bundle id and Android application id | **`com.oneimpossiblethingatatime.slant`** (one id for both). Confirmed 2026-11-14 | Slant has no domain of its own; this follows Minimal Primitives' `com.oneimpossiblethingatatime.minimalprimitives`. **Permanent after the first upload to either store.** To change it: `capacitor.config.js`, `android/app/build.gradle` (`namespace`, `applicationId`, plus the Java package folder), `res/values/strings.xml`, and `PRODUCT_BUNDLE_IDENTIFIER` in the Xcode project |
 | App Store name | `Slant: Line Puzzle` (fallback `Slant Logic Puzzle`) | "Slant" alone is almost certainly taken (Simon Tatham's collection and several Gokigen Naname apps; "Aurora Slant: Diagonal Logic" uses "Diagonal Logic"). The home-screen name stays `Slant` (`CFBundleDisplayName`) |
 | Google Play title | `Slant: Line Puzzle` | Play titles need not be unique; the suffix helps search |
 | Android backup | Off | As Notan and Hexsweeper |
-| Version | 1.0.1, build 2 / versionCode 2 | 1.0.0 (1) is live; 1.0.1 is the first update |
-| Game commit | game-riffs `4a9c688` | The same commit Minimal Primitives 0.5.11 pins and the web runs, so Settings, Hint and the continue disc after the solve match everywhere. The exporter's six changes are the only differences |
+| Version | iOS 1.0.3 (6); Android 1.0.3 (5) | Values in the Xcode project and `android/app/build.gradle`; package.json is 1.0.2. These do not establish store availability |
+| Game commit | game-riffs `7ee07d5` | Upstream base in `../SOURCE.json`, with local edits recorded separately. The exporter makes the seven changes below |
 
 ## The names
 
@@ -30,17 +30,17 @@ left off. Settings and How to play are the game's own sheets.
 | Repository | `lukeslp/slant`, this folder (`app/`) |
 | Game source | `../slant/`, synced from game-riffs `slant/` by `../tools/sync-from-game-riffs.sh` |
 | iOS bundle id / Android application id | `com.oneimpossiblethingatatime.slant` (confirmed 2026-11-14) |
-| Apple team | `596T7J7FB6`, automatic signing |
-| Android signing | android-release-toolkit profile `slant` (`SLANT_ANDROID_*`) |
-| Store records | none yet |
+| iOS signing | Automatic signing in Xcode |
+| Android signing | `SLANT_ANDROID_*` environment variables; see [docs/RELEASE.md](docs/RELEASE.md) |
+| Store records | Existing App Store and Google Play records; see the dated release history in [docs/RELEASE.md](docs/RELEASE.md). Check the consoles for current status |
 
 ## Layout
 
 | Path | Role |
 |---|---|
-| `www/` | The game. Generated: **do not hand-edit** |
-| `WWW_SOURCE.txt` | Which commit `www/` came from, plus per-file checksums |
-| `scripts/export-www.py` | The only writer of `www/`; lists its six deliberate changes |
+| `www/` | The game. Generated and ignored: **do not hand-edit** |
+| `WWW_SOURCE.txt` | Generated and ignored: base commits, working-tree state and per-file payload checksums |
+| `scripts/export-www.py` | The only writer of `www/`; lists its seven deliberate changes |
 | `native/` | The two payload files this folder owns: `duo-layout.css`, `native.js` |
 | `capacitor.config.js` | Capacitor config (`.js`, not `.ts`) |
 | `ios/` | Xcode project, automatic signing, UIScene life cycle, `DuoBridge.swift` + `duo-fold.js`, `PrivacyInfo.xcprivacy` |
@@ -55,7 +55,7 @@ left off. Settings and How to play are the game's own sheets.
 
 ### What `export-www.py` changes
 
-The payload is the files listed in the game's `runtime.json`, changed in six
+The payload is the files listed in the game's `runtime.json`, changed in seven
 ways, each asserted so a moved target fails the export:
 
 1. The home-screen files (`pwa.js`, `sw.js`, `manifest.webmanifest`, `icons/`)
@@ -70,7 +70,8 @@ ways, each asserted so a moved target fails the export:
 4. The `<title>` is just "Slant".
 5. Shared puzzle links point at `https://lukesteuber.com/games/slant/`
    instead of the web view's own origin, which nobody else could open.
-6. `native/duo-layout.css` and `native/native.js` are added and linked.
+6. A hidden `minimal-home` marker leaves out the web Home link.
+7. `native/duo-layout.css` and `native/native.js` are added and linked.
 
 ### Native behavior
 
@@ -112,25 +113,53 @@ python3 scripts/export-www.py
 scripts/smoke.sh --with-source ../slant
 ```
 
-The sync only runs `git archive` in the game-riffs checkout; it never touches
-that checkout's branch. `export-www.py` refuses to run when the game files or
-`native/` have uncommitted changes, so `WWW_SOURCE.txt` names real commits.
+The sync fetches the game-riffs checkout, then uses `git archive`; it never
+touches that checkout's branch. The exporter works from the current files and
+records base commits and whether its inputs have local changes in
+`WWW_SOURCE.txt`. Sync commands and `pnpm smoke` regenerate the payload before
+Capacitor uses it. Release from a clean checkout to record clean inputs.
 
 ## Verify
 
 ```bash
 pnpm install
-pnpm smoke                                   # integrity, offline, cap sync
+pnpm smoke                                   # export, integrity, offline, cap sync
+pnpm smoke:payload                           # export and compare, no native tools
 scripts/smoke.sh --with-source ../slant
 scripts/android-build.sh test                # JVM unit tests
 scripts/android-build.sh assembleDebug
-JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home ./android/gradlew --project-dir android lintRelease
+./android/gradlew --project-dir android lintRelease  # requires JDK 21
 pnpm cap:open:ios                            # Xcode
 ```
 
-The game's own tests live in `../slant/` (`node test-engine.cjs`, and the
-Playwright ones with `PLAYWRIGHT_MODULE` and `AXE_PATH` set); see
-[docs/DEVICE_VERIFY.md](docs/DEVICE_VERIFY.md) for what was run.
+The engine and region tests need only Node.js (run from the repository root):
+
+```bash
+node slant/test-engine.cjs
+node slant/test-regions.cjs
+```
+
+Browser tests resolve `playwright-core` normally, or use `PLAYWRIGHT_MODULE`
+for the path to an existing installation. Set `CHROMIUM_PATH` to a Chromium
+executable; if omitted, Playwright uses its installed browser. `test-ui.cjs`
+resolves `axe-core/axe.min.js`, or uses `AXE_PATH` for an existing script.
+These browser tools are not app dependencies and are not installed by this
+repository. For example, with those paths configured:
+
+```bash
+node slant/test-ui.cjs
+node slant/test-regions-ui.cjs
+node slant/test-download.cjs
+```
+
+`test-regions-ui.cjs` also runs the mode checks; `test-download.cjs` runs the share
+checks. `test-scores.cjs` needs `bridges/leaderboard/server.py` in a sibling
+`bridges/` directory and the `sqlite3` CLI. That service is in game-riffs and
+is not included here. Native builds require installed Capacitor dependencies,
+Xcode for iOS, or JDK 21 and the Android SDK for Android. Payload checks alone
+can run with `scripts/smoke.sh --payload-only --with-source ../slant`, without
+installing app dependencies. See [docs/DEVICE_VERIFY.md](docs/DEVICE_VERIFY.md)
+for dated device results and remaining checks.
 
 To check an iOS build, launch it on an iOS 27 simulator with
 `xcrun simctl launch --console-pty <device> com.oneimpossiblethingatatime.slant`:
