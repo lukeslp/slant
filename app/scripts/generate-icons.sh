@@ -1,51 +1,87 @@
 #!/usr/bin/env bash
-# Renders the app icons from Slant's own mark, ../slant/favicon.svg (white square,
-# black square outline with one diagonal), the same mark the web game's home-screen
-# icons use. Nothing is drawn by hand or generated: the square icons are that SVG
-# at size, and the round one puts the same mark, smaller, on a white circle.
-# Android's adaptive and themed icons are a vector drawable of the same path
-# (res/drawable/ic_launcher_foreground.xml) on white.
+# Renders every app icon from app/icon.svg, the Minimal family icon Luke approved on
+# 2026-12-09: black ink on white paper, redrawn from the web game's own favicon (the
+# web game keeps that favicon). icon.svg is final art; every size here is rendered
+# from the vector, nothing is redrawn or resampled from another bitmap.
+#   iOS          one 1024 square, no alpha (App Store Connect rejects transparency)
+#   Android      adaptive icon (API 26+): white paper background, ink foreground, and
+#                the same ink as the themed (monochrome) layer. The whole 64-unit icon
+#                is drawn at 80 of the 108 dp canvas, so every mark stays inside the
+#                66 dp circle a launcher mask keeps. Legacy square and round icons
+#                (API 24-25); the round one draws the icon at 80% on a paper circle.
+#   Stores       Google Play 512, App Store marketing 1024
 #
-# Needs ImageMagick 7 (`magick`). Run from app/: scripts/generate-icons.sh
-
+# Needs resvg and ImageMagick 7 (`magick`). Run from app/: scripts/generate-icons.sh
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SVG="$APP_DIR/../slant/favicon.svg"
+SVG="$APP_DIR/icon.svg"
 RES="$APP_DIR/android/app/src/main/res"
 ICONSET="$APP_DIR/ios/App/App/Assets.xcassets/AppIcon.appiconset"
 STORE="$APP_DIR/app-store"
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+# macOS /bin/bash 3.2 hands an EXIT trap $?=0 after an unbound-variable error, so
+# the script marks success itself (_done=1) and any other exit counts as a failure.
+trap 'rc=$?; rm -rf "$TMP"; [ "${_done:-}" = 1 ] || [ "$rc" -ne 0 ] || rc=1; exit "$rc"' EXIT
 
-command -v magick >/dev/null || { echo "generate-icons: needs ImageMagick 7 (magick)" >&2; exit 1; }
+for tool in resvg magick; do
+    command -v "$tool" >/dev/null || { echo "generate-icons: needs $tool" >&2; exit 1; }
+done
 [ -f "$SVG" ] || { echo "generate-icons: $SVG missing" >&2; exit 1; }
+INK="#111111"
 
-# The mark's path, read from the SVG so the icons follow it if it changes.
-MARK="$(sed -n 's/.*<path d="\([^"]*\)" fill="none" stroke="black" stroke-width="3".*/\1/p' "$SVG")"
-[ -n "$MARK" ] || { echo "generate-icons: no stroked path in $SVG" >&2; exit 1; }
+# The icon without its outer <svg> tag, nested at a given place in a new canvas.
+VIEWBOX="$(sed -n 's/.*<svg[^>]*viewBox="\([^"]*\)".*/\1/p' "$SVG" | head -1)"
+BODY="$(sed 's/^.*<svg[^>]*>//; s/<\/svg>[[:space:]]*$//' "$SVG" | tr -d '\n')"
+[ -n "$VIEWBOX" ] && [ -n "$BODY" ] || { echo "generate-icons: could not read $SVG" >&2; exit 1; }
+nest() { printf '<svg x="%s" y="%s" width="%s" height="%s" viewBox="%s">%s</svg>' "$1" "$2" "$3" "$3" "$VIEWBOX" "$BODY"; }
 
-# Round legacy icon: the mark at 80% on a white circle.
-printf '%s\n' "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"32\" fill=\"#fff\"/><g transform=\"translate(32 32) scale(0.8) translate(-32 -32)\"><path d=\"$MARK\" fill=\"none\" stroke=\"black\" stroke-width=\"3\"/></g></svg>" > "$TMP/round.svg"
+# Adaptive foreground: the icon at 80 of 108 dp, paper removed, ink kept as alpha.
+printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><rect width="108" height="108" fill="#fff"/>%s</svg>' \
+    "$(nest 14 14 80)" > "$TMP/fore.svg"
+# Legacy round icon: the icon at 80% on a paper circle.
+printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><clipPath id="c"><circle cx="32" cy="32" r="32"/></clipPath><g clip-path="url(#c)"><rect width="64" height="64" fill="#fff"/>%s</g></svg>' \
+    "$(nest 6.4 6.4 51.2)" > "$TMP/round.svg"
 
-square() { magick -background none -density 1200 "$SVG" -resize "${1}x${1}" -background white -alpha remove -alpha off "PNG24:$2"; }
-round()  { magick -background none -density 1200 "$TMP/round.svg" -resize "${1}x${1}" "PNG32:$2"; }
+square() { resvg -w "$1" -h "$1" "$SVG" "$TMP/s.png"; magick "$TMP/s.png" -background white -alpha remove -alpha off "PNG24:$2"; }
+round()  { resvg -w "$1" -h "$1" "$TMP/round.svg" "$2"; }
+# Ink as alpha: dark pixels opaque, paper transparent, colour the ink.
+fore()   { resvg -w "$1" -h "$1" "$TMP/fore.svg" "$TMP/f.png"; magick "$TMP/f.png" -alpha off -colorspace Gray -negate -background "$INK" -alpha shape "PNG32:$2"; }
 
-# iOS: one 1024 square, no alpha (App Store Connect rejects transparency).
 mkdir -p "$ICONSET"
 square 1024 "$ICONSET/AppIcon-1024.png"
 
-# Android legacy launcher icons (API 24-25; newer use the adaptive XML).
-for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
-    density="${pair%%:*}"; size="${pair##*:}"
+for pair in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
+    density="${pair%%:*}"; rest="${pair#*:}"; size="${rest%%:*}"; fg="${rest##*:}"
     mkdir -p "$RES/mipmap-$density"
     square "$size" "$RES/mipmap-$density/ic_launcher.png"
     round "$size" "$RES/mipmap-$density/ic_launcher_round.png"
+    fore "$fg" "$RES/mipmap-$density/ic_launcher_foreground.png"
 done
+mkdir -p "$RES/mipmap-anydpi-v26"
+for f in ic_launcher ic_launcher_round; do
+    cat > "$RES/mipmap-anydpi-v26/$f.xml" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated by scripts/generate-icons.sh from app/icon.svg. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+    <monochrome android:drawable="@mipmap/ic_launcher_foreground"/>
+</adaptive-icon>
+XML
+done
+rm -f "$RES/drawable/ic_launcher_foreground.xml"
+cat > "$RES/values/ic_launcher_background.xml" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The paper of app/icon.svg. Generated by scripts/generate-icons.sh. -->
+    <color name="ic_launcher_background">#FFFFFF</color>
+</resources>
+XML
 
-# Store icons: Google Play 512, App Store marketing 1024.
 mkdir -p "$STORE/google-play/images"
 square 512 "$STORE/google-play/images/icon-512.png"
 square 1024 "$STORE/icon-1024.png"
 
+_done=1
 echo "generate-icons: done"

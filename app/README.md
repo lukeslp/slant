@@ -47,7 +47,7 @@ left off. Settings and How to play are the game's own sheets.
 | `android/` | Capacitor Android project, API 24–36, no permissions |
 | `scripts/smoke.sh` | Payload integrity, offline posture, both `cap sync`s |
 | `scripts/android-build.sh` | JDK 21 Gradle wrapper for APK/AAB builds and unit tests |
-| `scripts/generate-icons.sh` | App icons rendered from `../slant/favicon.svg` |
+| `scripts/generate-icons.sh` | App icons rendered from `icon.svg`, the Minimal family icon (black ink on white, drawn from the web game's favicon; approved 2026-12-09). Needs resvg and ImageMagick 7. Before and after: `docs/icons/contact-sheet-20261209.png` |
 | `scripts/capture-shots.sh` | Store screenshots from the iPhone, iPad and Duo simulators, using the Debug scenes |
 | `app-store/` | Store copy, screenshots, icons, privacy page and answers |
 | `docs/` | Release steps and device checks |
