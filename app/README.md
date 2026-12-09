@@ -19,7 +19,7 @@ left off. Settings and How to play are the game's own sheets.
 | App Store name | `Slant: Line Puzzle` (fallback `Slant Logic Puzzle`) | "Slant" alone is almost certainly taken (Simon Tatham's collection and several Gokigen Naname apps; "Aurora Slant: Diagonal Logic" uses "Diagonal Logic"). The home-screen name stays `Slant` (`CFBundleDisplayName`) |
 | Google Play title | `Slant: Line Puzzle` | Play titles need not be unique; the suffix helps search |
 | Android backup | Off | As Notan and Hexsweeper |
-| Version | iOS 1.0.3 (6); Android 1.0.3 (5) | Values in the Xcode project and `android/app/build.gradle`; package.json is 1.0.2. These do not establish store availability |
+| Version | iOS 1.0.4 (7); Android 1.0.3 (5) | Values in the Xcode project and `android/app/build.gradle`; package.json is 1.0.2. These do not establish store availability |
 | Game commit | game-riffs `7ee07d5` | Upstream base in `../SOURCE.json`, with local edits recorded separately. The exporter makes the seven changes below |
 
 ## The names

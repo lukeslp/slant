@@ -1,1 +1,1 @@
-On the iPhone Duo's front screen, the board fills the whole screen, with the Next arrow centered under it. Settings, Help and the board list are tidier, with small fixes throughout.
+A new app icon: black ink on white, drawn from the game's own web icon.

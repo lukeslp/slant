@@ -12,7 +12,7 @@ belong in private release documentation.
 | App Store name / Google Play title | `Slant: Line Puzzle` |
 | Home-screen name | `Slant` |
 | iOS bundle id / Android application id | `com.oneimpossiblethingatatime.slant` |
-| iOS version | 1.0.3 (6), from `ios/App/App.xcodeproj/project.pbxproj` |
+| iOS version | 1.0.4 (7), from `ios/App/App.xcodeproj/project.pbxproj` |
 | Android version | 1.0.3 (5), from `android/app/build.gradle` |
 | Game source | game-riffs `7ee07d5`, with local edits recorded in `../../SOURCE.json` |
 
