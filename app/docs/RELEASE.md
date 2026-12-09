@@ -122,3 +122,14 @@ pixel-identical to 1.0.0's.
 - The unfolded Duo poses and a phone run of the signed build were still
   unchecked at that point. Later shell checks are in
   [DEVICE_VERIFY.md](DEVICE_VERIFY.md).
+
+## iOS 1.0.4 (7), 2026-12-09: the Minimal family icon
+
+The live version was 1.0.3, so the new icon takes the next version. I archived
+1.0.4 (7) at commit e5acc08 on Beast (smoke green, Apple Distribution, payload matching
+`app/www`, compiled icon checked against `app/icon.svg`). IPA SHA-256 5cfbea52…d9db.
+Uploaded and VALID; in internal testing, added to "Slant testers" and submitted for Beta App Review.
+App Store version 1.0.4 created (release after approval) with What's New "A new app icon:
+black ink on white, drawn from the game's own web icon." and submitted for App Review the
+same day. Android keeps its version until its own next release.
+
