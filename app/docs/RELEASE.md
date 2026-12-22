@@ -133,3 +133,10 @@ App Store version 1.0.4 created (release after approval) with What's New "A new 
 black ink on white, drawn from the game's own web icon." and submitted for App Review the
 same day. Android keeps its version until its own next release.
 
+## iOS 1.0.5 (8), prepared 2026-12-22
+
+More games gains Bridges, Galaxies and Folding: three rows in `MoreGames.all`, their link schemes under
+`LSApplicationQueriesSchemes`, and their icons. Every icon in the sheet is now the game's current app icon
+(the earlier ones were the colored icons the apps had before 2026-12-09). Each row's line is the game's App
+Store subtitle. Android 1.0.5 (7) carries the same list; a game with no Android app yet opens its download page. The game itself is unchanged.
+The build number is one above the highest App Store Connect held on 2026-12-22.
