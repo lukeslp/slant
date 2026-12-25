@@ -1,5 +1,11 @@
 # Release
 
+## Settings links · 2026-12-25
+
+iOS 1.0.6 (9), Android 1.0.6 (8). Open the games index,
+lukesteuber.com or Bluesky from the game menu. Apps keeps the native game
+picker available on iOS and Android.
+
 Slant has existing App Store and Google Play records. The dated results below
 are historical; check the store consoles for current availability and review
 status. Signing keys, backup locations and machine-specific release scripts
