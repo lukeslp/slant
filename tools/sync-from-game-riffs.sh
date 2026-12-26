@@ -26,7 +26,7 @@ repo, commit = pathlib.Path(sys.argv[1]), sys.argv[2]
 files = {p.relative_to(repo).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
          for p in sorted((repo / "slant").rglob("*")) if p.is_file()}
 doc = {
-    "repository": "https://github.com/lukeslp/game-riffs",
+    "repository": "lukeslp/game-riffs",
     "commit": commit,
     "ref": "origin/master",
     "directories": ["slant"],

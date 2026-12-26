@@ -107,14 +107,13 @@ or later (Notan's README explains the cold-start `resume` race in 8.3.1).
 ## Updating the game
 
 ```bash
-tools/sync-from-game-riffs.sh <game-riffs commit>   # from the repository root
+# Start at the repository root. The game source is included.
 cd app
 python3 scripts/export-www.py
 scripts/smoke.sh --with-source ../slant
 ```
 
-The sync fetches the game-riffs checkout, then uses `git archive`; it never
-touches that checkout's branch. The exporter works from the current files and
+The exporter reads the files in `../slant/` and
 records base commits and whether its inputs have local changes in
 `WWW_SOURCE.txt`. Sync commands and `pnpm smoke` regenerate the payload before
 Capacitor uses it. Release from a clean checkout to record clean inputs.

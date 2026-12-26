@@ -6,9 +6,9 @@ Android app.
 
 | Path | What it is |
 |---|---|
-| `slant/` | The game: plain HTML, CSS and JavaScript, copied from `slant/` in game-riffs, my private games repository. Development and the web release at <https://lukesteuber.com/games/slant/> stay there |
+| `slant/` | The game: plain HTML, CSS and JavaScript, included here. [Play Slant online](https://lukesteuber.com/games/slant/) |
 | `SOURCE.json` | The upstream game-riffs revision and file checksums, plus checksums for local edits |
-| `tools/sync-from-game-riffs.sh` | Copies `slant/` from a game-riffs commit and commits it as `Sync slant/ from game-riffs <sha>` |
+| `tools/sync-from-game-riffs.sh` | Optional maintainer import tool. You can build and play without upstream access. |
 | `app/` | The native app: a Capacitor shell around the game, for iOS and Android. Start with [app/README.md](app/README.md) |
 
 The game is based on game-riffs `7ee07d5` (November 30, 2026), as recorded
