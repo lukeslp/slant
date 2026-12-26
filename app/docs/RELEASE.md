@@ -1,5 +1,12 @@
 # Release
 
+## Shared menus · 2026-12-25
+
+iOS 1.0.6 (11), Android 1.0.8 (10). The menus use bundled Atkinson
+Hyperlegible. More games opens the native picker on iOS and the games
+index in the browser on Android. Check both Settings and Help in each
+available theme. Check the website and Bluesky links separately.
+
 ## Menu correction · 2026-12-25
 
 iOS 1.0.6 (10), Android 1.0.7 (9). More games opens the existing picker on iOS and Android.
